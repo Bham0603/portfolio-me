@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { portfolioData } from '@/data/portfolio';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, FileText } from 'lucide-react';
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -39,7 +39,7 @@ export function Navbar() {
           </div>
           <span className="hidden md:inline-block text-white/40 font-light">|</span>
           <span className="hidden md:inline-block text-xs uppercase tracking-wider text-white font-bold whitespace-nowrap">
-            SHUBHAM SINGH
+            SHUBHAM
           </span>
         </div>
 
@@ -53,9 +53,9 @@ export function Navbar() {
         </a>
 
         {/* Right: Desktop Navigation & Contact CTA */}
-        <div className="hidden lg:flex items-center gap-6">
-          <nav className="flex items-center gap-5 text-white/85 text-xs font-bold tracking-wider uppercase">
-            {portfolioData.navLinks.slice(0, 4).map((link) => (
+        <div className="hidden lg:flex items-center gap-4">
+          <nav className="flex items-center gap-4 text-white/85 text-xs font-bold tracking-wider uppercase">
+            {portfolioData.navLinks.slice(0, 5).map((link) => (
               <a
                 key={link.label}
                 href={link.href}
@@ -66,6 +66,16 @@ export function Navbar() {
               </a>
             ))}
           </nav>
+
+          <a
+            href="/resume.pdf"
+            download="Shubham_Resume.pdf"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-panel text-white text-xs font-bold tracking-wider uppercase border border-white/40 shadow-sm hover:scale-105 active:scale-95 transition-all"
+            title="Download Official PDF Resume"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#84cc16]" />
+            PDF
+          </a>
 
           <a
             href="#footer"
@@ -91,7 +101,7 @@ export function Navbar() {
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="lg:hidden mt-3 mx-2 p-5 rounded-2xl glass-panel shadow-2xl border border-white/60 animate-in fade-in slide-in-from-top-4 duration-200">
-          <nav className="flex flex-col gap-3.5 text-center">
+          <nav className="flex flex-col gap-3 text-center">
             {portfolioData.navLinks.map((link) => (
               <a
                 key={link.label}
@@ -103,9 +113,17 @@ export function Navbar() {
               </a>
             ))}
             <a
+              href="/resume.pdf"
+              download="Shubham_Resume.pdf"
+              className="mt-2 py-2.5 rounded-xl bg-[#84cc16] text-slate-950 text-xs font-bold tracking-wider uppercase shadow-md flex items-center justify-center gap-1.5"
+            >
+              <FileText className="w-4 h-4" />
+              DOWNLOAD RÉSUMÉ (PDF)
+            </a>
+            <a
               href="#footer"
               onClick={(e) => handleScrollTo(e, '#footer')}
-              className="mt-2 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold tracking-wider uppercase shadow-md text-center"
+              className="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold tracking-wider uppercase shadow-md text-center"
             >
               LET&apos;S TALK
             </a>

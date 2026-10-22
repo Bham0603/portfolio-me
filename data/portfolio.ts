@@ -28,25 +28,74 @@ export interface FaqItem {
 
 export const portfolioData = {
   personal: {
-    name: 'Shubham Singh',
-    role: 'AI & Software Developer',
+    name: 'Shubham',
+    fullName: 'Shubham Singh',
+    role: 'Full Stack & AI Systems Developer',
     headline: 'Building intelligent systems that solve real problems.',
     subheadline:
       'Developer focused on practical software across AI agent security, high-performance browser tools, and urban simulation systems.',
     status: 'Available for work',
-    email: 'shubham.singh.dev@gmail.com', // configurable placeholder
+    email: 'bham0603@gmail.com',
+    phone: '+91 8092234412',
     github: 'https://github.com/Bham0603',
     linkedin: 'https://www.linkedin.com/in/bham0603',
     resumeUrl: '/resume.pdf',
-    location: 'Open to Worldwide / Remote',
-    skills: ['Python', 'Java', 'C', 'C++', 'TypeScript', 'Next.js', 'FastAPI', 'WASM', 'AI Agents', 'Docker']
+    location: 'New Delhi, Delhi',
+    education: {
+      institution: 'Guru Gobind Singh Indraprastha University',
+      degree: 'Bachelor of Technology - BTech',
+      period: '2023 – 2027',
+      location: 'New Delhi, Delhi',
+    },
+    experience: [
+      {
+        company: 'Criv Media',
+        role: 'Full Stack Developer',
+        period: 'Jun 2025 – Dec 2025',
+        location: 'New Delhi, Delhi',
+        bullets: [
+          'Built Employee Manager Final, a comprehensive workforce platform designed to streamline attendance, expenses, and payroll operations.',
+          'Developed cross-platform applications for both employees and administrators utilizing Flutter, Next.js, and TypeScript.',
+          'Implemented Supabase authentication, designed PostgreSQL data models, and integrated real-time updates with deployment-ready workflows.',
+        ],
+      },
+    ],
+    skillsMatrix: {
+      languages: ['TypeScript', 'JavaScript', 'Python', 'C++', 'Java', 'SQL', 'HTML/CSS', 'WebAssembly'],
+      frontend: ['Next.js (App Router)', 'React', 'Tailwind CSS', 'Flutter', 'Framer Motion', 'ReactFlow'],
+      backend: ['Node.js', 'RESTful APIs', 'Streaming APIs', 'Server Components', 'Middleware'],
+      cloud: ['Google Cloud Platform (GCP)', 'Vercel'],
+      devops: ['Docker', 'GitHub Workflows', 'Git'],
+      aiData: ['Google Gemini API', 'RAG pipelines', 'Vector Embeddings', 'Semantic Search', 'GANs'],
+      databases: ['PostgreSQL', 'Supabase (Auth, RLS, Realtime)', 'Prisma ORM'],
+    },
+    leadership: [
+      {
+        title: 'APAC Predator League 2026',
+        role: 'Coach Administrator',
+        period: 'Jan 2026',
+        location: 'Bharat Mandapam, New Delhi',
+        description:
+          'Served as a Coach Administrator, managing tournament operations and coordinating closely with international players and coaches from various countries arriving in India. Upheld strict competitive integrity, enforced rule regulations to ensure absolute fairness, and fostered a high-standard professional ecosystem for all global participants.',
+      },
+      {
+        title: 'Vlr.Vortex 2.0',
+        role: 'Lead Organizer',
+        period: 'Feb 2026',
+        location: 'ADGPIS, New Delhi',
+        description:
+          'Orchestrated an intercollege Valorant esports tournament, successfully managing registration, bracketing, and live match scheduling for approximately 200 participants. Directed tournament logistics, enforced competitive rulesets, and oversaw technical operations to deliver a seamless and engaging competitive experience.',
+      },
+    ],
+    skills: ['TypeScript', 'JavaScript', 'Python', 'C++', 'Java', 'Next.js', 'FastAPI', 'WASM', 'AI Agents', 'Docker', 'PostgreSQL', 'Flutter'],
   },
 
   navLinks: [
     { label: 'ABOUT', href: '#about' },
-    { label: 'SERVICES', href: '#services' },
     { label: 'PROJECTS', href: '#project' },
+    { label: 'SERVICES', href: '#services' },
     { label: 'APPROACH', href: '#principles' },
+    { label: 'RESUME', href: '#resume' },
     { label: 'FAQS', href: '#faqs' },
     { label: 'CONTACT', href: '#footer' }
   ],
