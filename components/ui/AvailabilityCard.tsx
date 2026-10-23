@@ -93,18 +93,6 @@ export function AvailabilityCard({ className = '' }: AvailabilityCardProps) {
       {/* Invisible spacer so navbar layout remains stable */}
       <div className="h-[52px] sm:h-[56px] w-[260px] sm:w-[285px] pointer-events-none opacity-0" />
 
-      {/* Floating Eyes in Sky (visible in compact state, positioned to the right of the card as in Reference 1) */}
-      <div
-        className={`absolute top-1 pointer-events-auto transition-all duration-300 ease-out ${
-          isExpanded
-            ? 'opacity-0 scale-90 pointer-events-none translate-x-4 -translate-y-2'
-            : 'opacity-100 scale-100 left-[272px] sm:left-[300px]'
-        }`}
-        aria-hidden={isExpanded}
-      >
-        <CartoonEyes />
-      </div>
-
       {/* The Single Continuous Transforming Glass Card */}
       <div
         className={`absolute top-0 left-0 z-50 overflow-hidden rounded-[22px] border border-white/25 bg-white/[0.08] backdrop-blur-md shadow-[0_8px_32px_0_rgba(0,0,0,0.18)] transition-all duration-300 ease-out cursor-pointer hover:border-white/35 ${
@@ -159,7 +147,7 @@ export function AvailabilityCard({ className = '' }: AvailabilityCardProps) {
 
             {/* Cartoon Eyes at upper-right inside card */}
             <div className="pt-0.5 pr-0.5">
-              <CartoonEyes />
+              <CartoonEyes mode="static" />
             </div>
           </div>
 

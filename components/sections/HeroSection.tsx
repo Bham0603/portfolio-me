@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { DraggableSticker } from '@/components/interactions/DraggableSticker';
+import { CartoonEyes } from '@/components/interactions/CartoonEyes';
 import { Bot, Code2, ShieldCheck, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -25,6 +26,9 @@ export function HeroSection() {
         {/* Subtle gradient vignette at top & bottom */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/35 pointer-events-none" />
       </div>
+
+      {/* Interactive Cursor-Following Cartoon Eyes */}
+      <CartoonEyes mode="cursor" />
 
       {/* Spacer for Navbar */}
       <div className="h-24 md:h-32" />
