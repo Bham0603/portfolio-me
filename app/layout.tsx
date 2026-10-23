@@ -18,7 +18,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Shubham Singh — AI & Software Developer Portfolio',
+  title: {
+    default: 'Shubham Singh | Portfolio',
+    template: '%s | Shubham Singh',
+  },
   description:
     'Building intelligent systems that solve real problems. Practical software across AI agent security, high-performance browser tools, and urban simulation systems.',
   keywords: [
@@ -32,10 +35,10 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Shubham Singh' }],
   openGraph: {
-    title: 'Shubham Singh — AI & Software Developer Portfolio',
+    title: 'Shubham Singh | Portfolio',
     description: 'Building intelligent systems that solve real problems.',
     url: 'https://shubhamsingh.dev',
-    siteName: 'Shubham Singh Portfolio',
+    siteName: 'Shubham Singh | Portfolio',
     locale: 'en_US',
     type: 'website',
   },

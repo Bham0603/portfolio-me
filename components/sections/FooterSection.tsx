@@ -155,11 +155,9 @@ export function FooterSection() {
         {/* Bottommost Footer Bar */}
         <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-700">
           <div className="flex items-center gap-2">
-            <span className="font-display font-extrabold text-slate-900 text-sm tracking-tight">
-              CREATIE<sup className="text-[10px]">®</sup>
+            <span className="font-display font-bold text-slate-900 text-sm tracking-tight">
+              Shubham Singh Portfolio
             </span>
-            <span className="text-slate-400">/</span>
-            <span>Shubham Singh Portfolio</span>
           </div>
 
           <nav className="flex flex-wrap items-center justify-center gap-5 uppercase tracking-wider text-[11px] font-bold">

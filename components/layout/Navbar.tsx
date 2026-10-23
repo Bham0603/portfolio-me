@@ -21,7 +21,12 @@ export function Navbar() {
     <header className="absolute top-0 left-0 right-0 z-40 px-4 md:px-8 py-5 md:py-6">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         {/* Left: Frosted glass status pill */}
-        <div className="glass-hero-badge flex items-center gap-2 px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-full text-white text-xs md:text-sm font-medium tracking-tight shadow-lg shrink-0">
+        <a
+          href="#hero"
+          onClick={(e) => handleScrollTo(e, '#hero')}
+          className="glass-hero-badge flex items-center gap-2 px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-full text-white text-xs md:text-sm font-medium tracking-tight shadow-lg shrink-0 hover:scale-[1.02] active:scale-[0.98] transition-transform"
+          aria-label="Back to top"
+        >
           <div className="relative w-6 h-6 md:w-7 md:h-7 rounded-full overflow-hidden border border-white/40 shrink-0">
             <Image
               src="/images/avatar.png"
@@ -41,20 +46,11 @@ export function Navbar() {
           <span className="hidden md:inline-block text-xs uppercase tracking-wider text-white font-bold whitespace-nowrap">
             SHUBHAM
           </span>
-        </div>
-
-        {/* Center: Brand Mark */}
-        <a
-          href="#hero"
-          onClick={(e) => handleScrollTo(e, '#hero')}
-          className="absolute left-1/2 -translate-x-1/2 font-display font-extrabold text-xl md:text-2xl tracking-tighter text-white hover:opacity-90 transition-opacity"
-        >
-          CREATIE<sup className="text-xs font-bold ml-0.5">®</sup>
         </a>
 
         {/* Right: Desktop Navigation & Contact CTA */}
-        <div className="hidden lg:flex items-center gap-4">
-          <nav className="flex items-center gap-4 text-white/85 text-xs font-bold tracking-wider uppercase">
+        <div className="hidden lg:flex items-center gap-5 xl:gap-6">
+          <nav className="flex items-center gap-5 xl:gap-6 text-white/85 text-xs font-bold tracking-wider uppercase">
             {portfolioData.navLinks.slice(0, 5).map((link) => (
               <a
                 key={link.label}
