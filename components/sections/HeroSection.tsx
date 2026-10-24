@@ -4,6 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { DraggableSticker } from '@/components/interactions/DraggableSticker';
 import { CartoonEyes } from '@/components/interactions/CartoonEyes';
+import { AvailabilityCard } from '@/components/ui/AvailabilityCard';
 import { Bot, Code2, ShieldCheck, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -28,7 +29,12 @@ export function HeroSection() {
       </div>
 
       {/* Interactive Cursor-Following Cartoon Eyes */}
-      <CartoonEyes mode="cursor" />
+      <CartoonEyes mode="cursor" className="hero-cursor-eyes" />
+
+      {/* Floating availability card on the left of the hero */}
+      <div className="absolute top-20 left-4 z-30 md:top-24 md:left-8">
+        <AvailabilityCard />
+      </div>
 
       {/* Spacer for Navbar */}
       <div className="h-24 md:h-32" />

@@ -3,7 +3,6 @@
 import React from 'react';
 import { PinnedBadge } from '@/components/ui/PinnedBadge';
 import { Pushpin, DoodleLimeBowls, DoodleCloud, DoodlePenNib, DoodleScribble, DoodlePastelSprinkles, DoodleCursorArrow } from '@/components/ui/Doodles';
-import { EyeFollower } from '@/components/interactions/EyeFollower';
 import { portfolioData } from '@/data/portfolio';
 import { User, Sparkles } from 'lucide-react';
 
@@ -33,16 +32,6 @@ export function AboutSection() {
 
       <div className="absolute bottom-16 right-10 md:right-28 opacity-80 pointer-events-none">
         <DoodlePastelSprinkles className="w-12 h-12" />
-      </div>
-
-      {/* Googly Eyes following mouse in top-right */}
-      <div className="absolute top-16 right-4 sm:right-10 md:right-16 z-20">
-        <div className="flex flex-col items-center">
-          <EyeFollower eyeRadius={28} pupilRadius={11} gap={56} />
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-            always watching
-          </span>
-        </div>
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 relative z-10">
