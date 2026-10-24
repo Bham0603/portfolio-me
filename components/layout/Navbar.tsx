@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import { portfolioData } from '@/data/portfolio';
 import { Menu, X, ArrowUpRight, FileText } from 'lucide-react';
 
@@ -19,35 +18,7 @@ export function Navbar() {
 
   return (
     <header className="absolute top-0 left-0 right-0 z-40 px-4 md:px-8 py-5 md:py-6">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Left: Frosted glass status pill */}
-        <a
-          href="#hero"
-          onClick={(e) => handleScrollTo(e, '#hero')}
-          className="glass-hero-badge flex items-center gap-2 px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-full text-white text-xs md:text-sm font-medium tracking-tight shadow-lg shrink-0 hover:scale-[1.02] active:scale-[0.98] transition-transform"
-          aria-label="Back to top"
-        >
-          <div className="relative w-6 h-6 md:w-7 md:h-7 rounded-full overflow-hidden border border-white/40 shrink-0">
-            <Image
-              src="/images/avatar.png"
-              alt="Shubham Singh"
-              width={28}
-              height={28}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#84cc16] animate-pulse shrink-0" />
-            <span className="hidden sm:inline-block text-[11px] md:text-xs text-white/90 uppercase tracking-wider font-semibold whitespace-nowrap">
-              {portfolioData.personal.status}
-            </span>
-          </div>
-          <span className="hidden md:inline-block text-white/40 font-light">|</span>
-          <span className="hidden md:inline-block text-xs uppercase tracking-wider text-white font-bold whitespace-nowrap">
-            SHUBHAM
-          </span>
-        </a>
-
+      <div className="max-w-7xl mx-auto flex items-center justify-end">
         {/* Right: Desktop Navigation & Contact CTA */}
         <div className="hidden lg:flex items-center gap-5 xl:gap-6">
           <nav className="flex items-center gap-5 xl:gap-6 text-white/85 text-xs font-bold tracking-wider uppercase">
@@ -87,7 +58,7 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden p-2 rounded-full glass-hero-badge text-white focus:outline-hidden"
+          className="lg:hidden relative z-[60] p-2 rounded-full glass-hero-badge text-white focus:outline-hidden"
           aria-label="Toggle navigation menu"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

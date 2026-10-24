@@ -1,178 +1,160 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { CartoonEyes } from '@/components/interactions/CartoonEyes';
+import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { portfolioData } from '@/data/portfolio';
+
+export const CARD_WIDTH = 360;
+export const CARD_COMPACT_HEIGHT = 76;
+export const CARD_EXPANDED_HEIGHT = 200;
+const COLLAPSE_DELAY = 160;
 
 interface AvailabilityCardProps {
   className?: string;
 }
 
+/**
+ * The floating availability card: a compact glass pill on the left of the hero
+ * that expands on hover/focus/tap to reveal the bio and expertise tags.
+ *
+ * The copy lives in a single headline that slides from beside the avatar
+ * (compact) to below it (expanded), so there is no text cross-fade ghosting.
+ * Width is fixed and height is explicit, which lets the browser interpolate the
+ * growth smoothly; the copy is clipped by overflow-hidden.
+ *
+ * The animation is kept alive under `prefers-reduced-motion` (see globals.css)
+ * because it is small, pointer-initiated and central to this card - the same
+ * treatment as the cursor eyes and the floating dock.
+ */
 export function AvailabilityCard({ className = '' }: AvailabilityCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isTouchDeviceRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onTouch = () => {
-      isTouchDeviceRef.current = true;
-    };
-    window.addEventListener('touchstart', onTouch, { once: true, passive: true });
-    return () => {
-      window.removeEventListener('touchstart', onTouch);
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    };
-  }, []);
-
-  const handleMouseEnter = () => {
-    if (isTouchDeviceRef.current) return;
+  const cancelClose = () => {
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+  };
+
+  const expand = () => {
+    cancelClose();
     setIsExpanded(true);
   };
 
-  const handleMouseLeave = () => {
-    if (isTouchDeviceRef.current) return;
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    // Debounced closing delay (250ms) to prevent flickering when moving pointer
-    closeTimerRef.current = setTimeout(() => {
-      setIsExpanded(false);
-    }, 250);
+  const scheduleCollapse = () => {
+    cancelClose();
+    closeTimerRef.current = setTimeout(() => setIsExpanded(false), COLLAPSE_DELAY);
   };
 
-  const handleClick = (e: React.MouseEvent) => {
-    // On touch devices or keyboard activation, toggle expanded state
-    if (isTouchDeviceRef.current) {
-      e.stopPropagation();
-      setIsExpanded((prev) => !prev);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setIsExpanded((prev) => !prev);
-    } else if (e.key === 'Escape' && isExpanded) {
-      e.preventDefault();
-      setIsExpanded(false);
-    }
-  };
-
-  // Close when clicking outside on mobile
   useEffect(() => {
-    const handleDocumentClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  // Tap outside to close on touch screens.
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      if (cardRef.current && !cardRef.current.contains(event.target as Node)) {
         setIsExpanded(false);
       }
     };
 
-    if (isExpanded) {
-      document.addEventListener('click', handleDocumentClick);
-    }
-    return () => {
-      document.removeEventListener('click', handleDocumentClick);
-    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [isExpanded]);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setIsExpanded((value) => !value);
+    } else if (event.key === 'Escape' && isExpanded) {
+      event.preventDefault();
+      setIsExpanded(false);
+    }
+  };
 
   return (
     <div
-      ref={containerRef}
-      className={`relative inline-block select-none ${className}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
+      ref={cardRef}
       role="button"
       tabIndex={0}
       aria-expanded={isExpanded}
-      aria-haspopup="dialog"
-      aria-label="Available for work - Shubham Singh AI Engineer profile card"
+      aria-label={`${portfolioData.personal.status} - Shubham Singh, AI Engineer. Hover or focus for details.`}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') expand();
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'touch') scheduleCollapse();
+      }}
+      onPointerDown={(event) => {
+        // On touch screens a tap opens the card; tapping outside closes it.
+        if (event.pointerType === 'touch' && !isExpanded) expand();
+      }}
+      onFocus={expand}
+      onBlur={scheduleCollapse}
+      onKeyDown={handleKeyDown}
+      className={`availability-card relative cursor-pointer overflow-hidden rounded-[20px] border border-white/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#84cc16]/80 ${className}`}
+      style={{
+        width: CARD_WIDTH,
+        height: isExpanded ? CARD_EXPANDED_HEIGHT : CARD_COMPACT_HEIGHT,
+        backgroundColor: 'rgba(255, 255, 255, 0.12)',
+        backdropFilter: 'blur(50px)',
+        WebkitBackdropFilter: 'blur(50px)',
+        boxShadow: isExpanded
+          ? 'inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.45), 0 20px 55px 0 rgba(0, 0, 0, 0.28)'
+          : 'inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.45), 0 8px 32px 0 rgba(0, 0, 0, 0.18)',
+      }}
     >
-      {/* Invisible spacer so navbar layout remains stable */}
-      <div className="h-[52px] sm:h-[56px] w-[260px] sm:w-[285px] pointer-events-none opacity-0" />
+      {/* Avatar - stays pinned top-left in both states */}
+      <div className="absolute top-4 left-[18px] z-10 h-11 w-11 overflow-hidden rounded-full border border-white/40 bg-slate-800 shadow-md">
+        <Image
+          src="/images/avatar-photo.jpg"
+          alt="Shubham Singh"
+          width={44}
+          height={44}
+          className="h-full w-full object-cover"
+        />
+      </div>
 
-      {/* The Single Continuous Transforming Glass Card */}
+      {/* Status + name: beside the avatar when compact, below it when expanded */}
       <div
-        className={`absolute top-0 left-0 z-50 overflow-hidden rounded-[22px] border border-white/25 bg-white/[0.08] backdrop-blur-md shadow-[0_8px_32px_0_rgba(0,0,0,0.18)] transition-all duration-300 ease-out cursor-pointer hover:border-white/35 ${
-          isExpanded
-            ? 'w-[315px] sm:w-[345px] p-4 sm:p-4.5 bg-white/[0.12] backdrop-blur-lg shadow-[0_16px_48px_0_rgba(0,0,0,0.25)]'
-            : 'w-[260px] sm:w-[285px] p-2 sm:p-2.5'
-        }`}
+        className="availability-headline absolute top-[64px] left-[20px] z-0 w-[300px]"
+        style={{
+          transform: isExpanded ? 'translate3d(0, 0, 0)' : 'translate3d(58px, -40px, 0)',
+        }}
       >
-        {/* COMPACT STATE LAYOUT */}
-        <div
-          className={`transition-opacity duration-200 ease-out ${
-            isExpanded ? 'hidden opacity-0' : 'flex items-center gap-2.5 opacity-100'
-          }`}
-        >
-          {/* Avatar (clean "SS" initials monogram in frosted slate) */}
-          <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-white/40 bg-gradient-to-br from-slate-700/90 via-slate-800/95 to-slate-900 shadow-inner flex items-center justify-center shrink-0">
-            <span className="font-display font-extrabold text-white text-[12px] sm:text-[13px] tracking-wider select-none">
-              SS
-            </span>
-          </div>
-
-          {/* Compact Info Lines */}
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] shrink-0" />
-              <span className="text-[10.5px] sm:text-[11px] font-medium text-white/90 tracking-tight whitespace-nowrap">
-                Available for work
-              </span>
-            </div>
-            <span className="font-display font-extrabold text-[11px] sm:text-[12px] text-white tracking-wider uppercase truncate mt-0.5">
-              SHUBHAM SINGH · AI ENGINEER
-            </span>
-          </div>
+        <div className="flex items-center gap-1.5">
+          <span className="availability-dot h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <span className="text-[12px] leading-[0.85] font-medium tracking-[-0.04em] whitespace-nowrap text-white">
+            {portfolioData.personal.status}
+          </span>
         </div>
+        <div className="mt-1 text-[16px] leading-[0.85] font-medium tracking-[-0.04em] whitespace-nowrap text-white uppercase">
+          Shubham Singh · AI Engineer
+        </div>
+      </div>
 
-        {/* EXPANDED STATE LAYOUT (Matches Reference Screenshot 2) */}
-        <div
-          className={`flex flex-col transition-all duration-300 ease-out ${
-            isExpanded
-              ? 'opacity-100 pointer-events-auto block'
-              : 'opacity-0 pointer-events-none hidden'
-          }`}
-        >
-          {/* Top Row: Avatar at upper-left, Cartoon Eyes at upper-right */}
-          <div className="flex items-start justify-between w-full">
-            {/* Avatar */}
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-white/40 bg-gradient-to-br from-slate-700/90 via-slate-800/95 to-slate-900 shadow-md flex items-center justify-center shrink-0">
-              <span className="font-display font-extrabold text-white text-xs sm:text-sm tracking-wider select-none">
-                SS
-              </span>
-            </div>
-
-            {/* Cartoon Eyes at upper-right inside card */}
-            <div className="pt-0.5 pr-0.5">
-              <CartoonEyes mode="static" />
-            </div>
-          </div>
-
-          {/* Status line: green indicator and text */}
-          <div className="flex items-center gap-1.5 mt-3.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] shrink-0" />
-            <span className="text-[11.5px] font-medium text-white/90 tracking-tight">
-              Available for work
-            </span>
-          </div>
-
-          {/* Name & Role */}
-          <h3 className="font-display font-extrabold text-[13px] sm:text-[14px] text-white tracking-wider uppercase mt-1">
-            SHUBHAM SINGH · AI ENGINEER
-          </h3>
-
-          {/* Short Bio Description */}
-          <p className="text-[11.5px] text-white/85 leading-snug font-normal mt-2">
-            I build AI agents and software systems that solve practical problems.
-          </p>
-
-          {/* Technology / Expertise Labels */}
-          <div className="mt-3 pt-2.5 border-t border-white/10 text-[10.5px] font-medium text-white/60 tracking-normal">
-            AI Agents · Software Engineering · Applied AI
-          </div>
+      {/* Bio + tags, revealed by the growing card */}
+      <div
+        aria-hidden={!isExpanded}
+        className="availability-content absolute top-[116px] left-[20px] w-[320px]"
+        style={{
+          opacity: isExpanded ? 1 : 0,
+          transform: isExpanded ? 'translate3d(0, 0, 0)' : 'translate3d(0, 8px, 0)',
+          transitionDelay: isExpanded ? '80ms' : '0ms',
+        }}
+      >
+        <p className="text-[11.5px] leading-snug text-white/80">
+          I build AI agents and software systems that solve practical problems.
+        </p>
+        <div className="mt-3 border-t border-white/10 pt-2 text-[10.5px] font-medium tracking-normal text-white/55">
+          AI Agents · Software Engineering · Applied AI
         </div>
       </div>
     </div>

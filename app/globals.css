@@ -173,3 +173,75 @@
     animation: none !important;
   }
 }
+
+/* Availability card reveal (compact pill -> expanded profile card).
+   Height is explicit so the browser can interpolate the growth; the copy is
+   clipped by overflow-hidden and the bio fades in on top. */
+.availability-card {
+  transition-property: width, height, background-color, box-shadow, border-color;
+  transition-duration: 380ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.availability-headline {
+  transition-property: transform;
+  transition-duration: 380ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.availability-content {
+  transition-property: opacity, transform;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft "available" indicator pulse on the status dot. */
+@keyframes availability-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.72);
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0);
+  }
+}
+
+.availability-dot {
+  animation: availability-pulse 1.8s ease-in-out infinite;
+}
+
+/* While the availability card is open, its own eyes are the visible pair; hide
+   the roaming hero eyes so they do not blur through the glass card. */
+#hero:has(.availability-card[aria-expanded='true']) .hero-cursor-eyes {
+  opacity: 0 !important;
+}
+
+/* The reveal is small, user-initiated and central to the card, so keep it
+   animated even when the OS asks for reduced motion. Without this, the global
+   rule above zeroes the transition and the card snaps open. */
+@media (prefers-reduced-motion: reduce) {
+  .availability-card {
+    transition-duration: 380ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .availability-headline {
+    transition-duration: 380ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .availability-card .availability-content {
+    transition-duration: 220ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .availability-dot {
+    animation-duration: 1.8s !important;
+    animation-iteration-count: infinite !important;
+    animation-delay: 0s !important;
+  }
+}
