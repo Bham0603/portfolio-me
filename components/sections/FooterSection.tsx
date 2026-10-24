@@ -9,6 +9,23 @@ import { GithubIcon, LinkedinIcon } from '@/components/ui/Doodles';
 import { Mail, FileText, ArrowUpRight, Bot, Shield } from 'lucide-react';
 
 export function FooterSection() {
+  const email = portfolioData.personal.email;
+
+  // Desktop browsers frequently have no default mail handler registered, so a
+  // plain `mailto:` silently does nothing on PC. The Gmail compose URL opens a
+  // prefilled compose in the browser instead. On Android/iOS we still hand off
+  // to the installed mail app via mailto.
+  const gmailComposeHref = (subject?: string) =>
+    `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}${
+      subject ? `&su=${encodeURIComponent(subject)}` : ''
+    }`;
+
+  const handleEmailClick = (subject?: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+    event.preventDefault();
+    window.location.href = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+  };
+
   const handleScrollTo = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     const target = document.querySelector(href);
@@ -77,7 +94,10 @@ export function FooterSection() {
               </a>
 
               <a
-                href={`mailto:${portfolioData.personal.email}`}
+                href={gmailComposeHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleEmailClick()}
                 className="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-slate-900 shadow-md hover:scale-110 active:scale-95 transition-all"
                 title="Send Email"
                 aria-label="Send Email"
@@ -143,7 +163,10 @@ export function FooterSection() {
 
             {/* CTA Button */}
             <a
-              href={`mailto:${portfolioData.personal.email}?subject=Collaboration%20Inquiry`}
+              href={gmailComposeHref('Collaboration Inquiry')}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleEmailClick('Collaboration Inquiry')}
               className="px-8 py-3.5 rounded-full bg-white text-slate-900 font-display font-bold text-sm md:text-base tracking-tight shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
             >
               <span>Let&apos;s connect</span>
