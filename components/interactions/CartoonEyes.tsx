@@ -8,6 +8,27 @@ interface CartoonEyesProps {
   heroId?: string;
 }
 
+// Rendered footprint of the eye pair (two 22px capsules + a 3px gap).
+const EYE_WIDTH = 47;
+const EYE_HEIGHT = 35;
+const EDGE_MARGIN = 16;
+
+// A fixed simulation step keeps the spring feel identical on 60Hz, 120Hz and 144Hz
+// displays. Variable-step Euler integration changes the damping as the frame rate
+// changes, which makes the same code feel snappy on one monitor and mushy on another.
+const PHYSICS_STEP = 1 / 240;
+const MAX_FRAME_TIME = 1 / 15;
+
+// Tuned for a soft, buttery glide with a whisper of arrival overshoot.
+const SPRING = { mass: 1, stiffness: 220, damping: 26 };
+// Visitors who ask for reduced motion still get a smooth, user-driven glide, but
+// with a calm, critically-damped spring (no bounce, and never a hard snap).
+const CALM_SPRING = { mass: 1, stiffness: 200, damping: 28 };
+
+// On touch screens the eyes appear at the finger, follow a drag, and fade out
+// shortly after the finger lifts.
+const TOUCH_FADE_MS = 600;
+
 export function CartoonEyes({
   className = '',
   mode = 'cursor',
@@ -20,170 +41,224 @@ export function CartoonEyes({
   const rightPupilRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Check reduced motion preference
+    const container = containerRef.current;
+    if (!container) return;
+
+    const leftEyeballEl = leftEyeballRef.current;
+    const rightEyeballEl = rightEyeballRef.current;
+
+    // Reduced motion changes HOW the eyes move, never WHETHER they move. The
+    // previous implementation teleported the eyes on every pointer event for
+    // reduced-motion users, which looks like a static sticker glued to the cursor.
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let prefersReducedMotion = mqMotion.matches;
-    const onMotionChange = (e: MediaQueryListEvent) => {
-      prefersReducedMotion = e.matches;
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      prefersReducedMotion = event.matches;
     };
     mqMotion.addEventListener('change', onMotionChange);
 
-    // Only hide if the device is exclusively touch-based (no fine pointer/mouse)
-    const mqTouchOnly = window.matchMedia('(pointer: coarse) and not (pointer: fine)');
-    if (mqTouchOnly.matches && mode === 'cursor' && containerRef.current) {
-      containerRef.current.style.display = 'none';
-      return;
-    }
-
-    // Blink timer setup
+    // ---------------------------------------------------------------
+    // Natural blinking (kept on for everyone: it is 120ms of 0.08 scale)
+    // ---------------------------------------------------------------
     let blinkTimer: ReturnType<typeof setTimeout> | null = null;
     let blinkResetTimer: ReturnType<typeof setTimeout> | null = null;
 
     const scheduleBlink = () => {
-      const delay = 3200 + Math.random() * 3800;
       blinkTimer = setTimeout(() => {
-        if (!prefersReducedMotion) {
-          if (leftEyeballRef.current) leftEyeballRef.current.style.transform = 'scaleY(0.08)';
-          if (rightEyeballRef.current) rightEyeballRef.current.style.transform = 'scaleY(0.08)';
+        if (leftEyeballEl) leftEyeballEl.style.transform = 'scaleY(0.08)';
+        if (rightEyeballEl) rightEyeballEl.style.transform = 'scaleY(0.08)';
 
-          blinkResetTimer = setTimeout(() => {
-            if (leftEyeballRef.current) leftEyeballRef.current.style.transform = 'scaleY(1)';
-            if (rightEyeballRef.current) rightEyeballRef.current.style.transform = 'scaleY(1)';
-            scheduleBlink();
-          }, 125);
-        } else {
+        blinkResetTimer = setTimeout(() => {
+          if (leftEyeballEl) leftEyeballEl.style.transform = 'scaleY(1)';
+          if (rightEyeballEl) rightEyeballEl.style.transform = 'scaleY(1)';
           scheduleBlink();
-        }
-      }, delay);
+        }, 125);
+      }, 3200 + Math.random() * 3800);
     };
     scheduleBlink();
 
-    // ==========================================
-    // Cursor Follower Mode Implementation
-    // ==========================================
+    let dispose = () => {};
+
+    // ===============================================================
+    // Cursor-follower mode
+    // ===============================================================
     if (mode === 'cursor') {
-      const currentPos = { x: -100, y: -100 };
+      const pointer = { x: -100, y: -100 };
+      const position = { x: 0, y: 0 };
       const velocity = { x: 0, y: 0 };
-      const mousePos = { x: -100, y: -100 };
-      const currentPupilL = { x: 0, y: 0 };
-      const currentPupilR = { x: 0, y: 0 };
-      let currentOpacity = 0;
-      let targetOpacity = 0;
-      let isInitialized = false;
-      let isHoveringHero = false;
-      let animFrameId: number | null = null;
-      let lastTime = performance.now();
+      const pupilL = { x: 0, y: 0 };
+      const pupilR = { x: 0, y: 0 };
 
-      // Spring parameters: buttery fluid motion with subtle, natural trailing inertia
-      const stiffness = 180;
-      const damping = 22;
-      const mass = 0.35;
+      let opacity = 0;
+      let pointerInside = false;
+      let inputMode: 'mouse' | 'touch' = 'mouse';
+      let touchDown = false;
+      let touchFadeAt = 0;
+      let initialized = false;
+      let rafId: number | null = null;
+      let lastFrameTime = performance.now();
+      let accumulator = 0;
 
-      const eyeWidth = 47;
-      const eyeHeight = 35;
+      let heroEl: HTMLElement | null = document.getElementById(heroId);
+      const getHero = () => heroEl ?? (heroEl = document.getElementById(heroId));
 
-      const getHeroElement = () => document.getElementById(heroId);
+      const wake = () => {
+        if (rafId !== null) return;
+        // Reset the clock so a long idle period cannot produce a huge first step.
+        lastFrameTime = performance.now();
+        accumulator = 0;
+        rafId = requestAnimationFrame(animate);
+      };
 
-      const startAnimationLoop = () => {
-        if (animFrameId === null) {
-          lastTime = performance.now();
-          animFrameId = requestAnimationFrame(animate);
+      const setPointer = (clientX: number, clientY: number, isTouch: boolean) => {
+        pointer.x = clientX;
+        pointer.y = clientY;
+
+        const hero = getHero();
+        if (!hero) return;
+
+        const rect = hero.getBoundingClientRect();
+        const inside =
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom;
+
+        if (isTouch) {
+          if (!inside) return;
+          inputMode = 'touch';
+          touchDown = true;
+          touchFadeAt = 0;
+          pointerInside = true;
+        } else {
+          inputMode = 'mouse';
+          pointerInside = inside;
+        }
+
+        if (inside) {
+          // Paint immediately; the first animation frame snaps into place before
+          // the opacity fade makes anything visible, so there is no corner flash.
+          container.style.visibility = 'visible';
+          wake();
+        } else if (opacity > 0.005) {
+          wake();
         }
       };
 
       const animate = (now: number) => {
-        const rawDt = (now - lastTime) / 1000;
-        lastTime = now;
-        // Clamp dt between 0.001s and 0.033s to prevent physics instability
-        const dt = Math.min(Math.max(rawDt, 0.001), 0.033);
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, MAX_FRAME_TIME) : PHYSICS_STEP;
 
-        const heroEl = getHeroElement();
-        const heroRect = heroEl
-          ? heroEl.getBoundingClientRect()
-          : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+        const hero = getHero();
+        const heroRect = hero
+          ? hero.getBoundingClientRect()
+          : {
+              left: 0,
+              top: 0,
+              right: window.innerWidth,
+              bottom: window.innerHeight,
+              width: window.innerWidth,
+              height: window.innerHeight,
+            };
 
-        const heroMouseX = mousePos.x - heroRect.left;
-        const heroMouseY = mousePos.y - heroRect.top;
+        // Touch is visible while the finger is down, plus a short tail afterwards.
+        if (inputMode === 'touch') {
+          pointerInside = touchDown || now < touchFadeAt;
+        }
 
-        // Smooth boundary-aware offsets to avoid snapping or jumping
-        // Default: hover slightly to the right (+18px) and above (-22px) the pointer arrow
+        // Scrolling can hide the hero; the eyes follow it out of view.
+        if (heroRect.bottom <= 0 || heroRect.top >= window.innerHeight) {
+          pointerInside = false;
+        }
+
+        const pointerX = pointer.x - heroRect.left;
+        const pointerY = pointer.y - heroRect.top;
+
+        // Sit just above/right of the pointer tip so the arrow is never covered,
+        // then slide to the other side near the hero's top and right edges.
         let offsetX = 18;
         let offsetY = -22;
 
-        // Smoothly shift to left if approaching right edge of hero
         if (heroRect.width > 0) {
-          const rightDistance = heroRect.width - heroMouseX;
+          const rightDistance = heroRect.width - pointerX;
           if (rightDistance < 80) {
             const factor = Math.max(0, Math.min(1, (80 - rightDistance) / 60));
-            offsetX = 18 - factor * 84; // smoothly slides from +18 to -66
+            offsetX = 18 - factor * 84;
           }
         }
 
-        // Smoothly shift below if approaching top of hero
-        if (heroMouseY < 60) {
-          const factor = Math.max(0, Math.min(1, (60 - heroMouseY) / 50));
-          offsetY = -22 + factor * 48; // smoothly slides from -22 to +26
+        if (pointerY < 60) {
+          const factor = Math.max(0, Math.min(1, (60 - pointerY) / 50));
+          offsetY = -22 + factor * 48;
         }
 
-        let targetX = heroMouseX + offsetX;
-        let targetY = heroMouseY + offsetY;
+        let targetX = pointerX + offsetX;
+        let targetY = pointerY + offsetY;
 
-        // Clamp inside hero boundaries
-        targetX = Math.max(16, Math.min(targetX, Math.max(16, heroRect.width - eyeWidth - 16)));
-        targetY = Math.max(16, Math.min(targetY, Math.max(16, heroRect.height - eyeHeight - 16)));
+        targetX = Math.max(
+          EDGE_MARGIN,
+          Math.min(targetX, Math.max(EDGE_MARGIN, heroRect.width - EYE_WIDTH - EDGE_MARGIN)),
+        );
+        targetY = Math.max(
+          EDGE_MARGIN,
+          Math.min(targetY, Math.max(EDGE_MARGIN, heroRect.height - EYE_HEIGHT - EDGE_MARGIN)),
+        );
 
-        // Snap position on first entry or after being hidden so eyes don't slingshot across screen
-        if (!isInitialized || currentOpacity < 0.05) {
-          currentPos.x = targetX;
-          currentPos.y = targetY;
+        // Snap on first reveal / after fading out so the eyes never fly across
+        // the screen from a stale position.
+        if (!initialized || opacity < 0.05) {
+          position.x = targetX;
+          position.y = targetY;
           velocity.x = 0;
           velocity.y = 0;
-          isInitialized = true;
+          initialized = true;
         }
 
-        // Semi-implicit Euler integration for 2nd order damped spring
-        if (!prefersReducedMotion) {
-          const forceX = -stiffness * (currentPos.x - targetX) - damping * velocity.x;
-          const forceY = -stiffness * (currentPos.y - targetY) - damping * velocity.y;
+        // Fixed-step semi-implicit Euler integration of a damped spring.
+        const spring = prefersReducedMotion ? CALM_SPRING : SPRING;
+        accumulator += dt;
+        let steps = 0;
 
-          velocity.x += (forceX / mass) * dt;
-          velocity.y += (forceY / mass) * dt;
+        while (accumulator >= PHYSICS_STEP && steps < 16) {
+          const forceX = -spring.stiffness * (position.x - targetX) - spring.damping * velocity.x;
+          const forceY = -spring.stiffness * (position.y - targetY) - spring.damping * velocity.y;
 
-          currentPos.x += velocity.x * dt;
-          currentPos.y += velocity.y * dt;
-        } else {
-          currentPos.x = targetX;
-          currentPos.y = targetY;
-          velocity.x = 0;
-          velocity.y = 0;
+          velocity.x += (forceX / spring.mass) * PHYSICS_STEP;
+          velocity.y += (forceY / spring.mass) * PHYSICS_STEP;
+
+          position.x += velocity.x * PHYSICS_STEP;
+          position.y += velocity.y * PHYSICS_STEP;
+
+          accumulator -= PHYSICS_STEP;
+          steps += 1;
         }
 
-        // Smooth opacity transition
-        currentOpacity += (targetOpacity - currentOpacity) * (1 - Math.exp(-14 * dt));
-        if (Math.abs(currentOpacity - targetOpacity) < 0.005) {
-          currentOpacity = targetOpacity;
-        }
+        if (steps >= 16) accumulator = 0;
 
-        // Independent, agile pupil tracking:
-        // Pupils calculate vector toward the actual cursor position relative to each eyeball center
-        const eyeCenterX_L = currentPos.x + 11;
-        const eyeCenterY_L = currentPos.y + 17.5;
-        const eyeCenterX_R = currentPos.x + 36;
-        const eyeCenterY_R = currentPos.y + 17.5;
+        // Mouse: visible while hovering the hero. Touch: visible while pressed.
+        const targetOpacity = pointerInside ? 1 : 0;
 
-        const dxL = heroMouseX - eyeCenterX_L;
-        const dyL = heroMouseY - eyeCenterY_L;
+        opacity += (targetOpacity - opacity) * (1 - Math.exp(-14 * dt));
+        if (Math.abs(opacity - targetOpacity) < 0.005) opacity = targetOpacity;
+
+        // Pupils look at the real pointer position relative to each eyeball centre.
+        const eyeCenterX_L = position.x + 11;
+        const eyeCenterY_L = position.y + 17.5;
+        const eyeCenterX_R = position.x + 36;
+        const eyeCenterY_R = position.y + 17.5;
+
+        const dxL = pointerX - eyeCenterX_L;
+        const dyL = pointerY - eyeCenterY_L;
         const distL = Math.hypot(dxL, dyL) || 1;
 
-        const dxR = heroMouseX - eyeCenterX_R;
-        const dyR = heroMouseY - eyeCenterY_R;
+        const dxR = pointerX - eyeCenterX_R;
+        const dyR = pointerY - eyeCenterY_R;
         const distR = Math.hypot(dxR, dyR) || 1;
 
-        // Max pupil travel inside the capsule
         const maxPupilX = 4.8;
         const maxPupilY = 7.5;
 
-        // Subtle dynamic intensity that scales with distance, giving pupils lively focus
         const intensityL = Math.min(distL / 50, 1);
         const targetPupilLX = (dxL / distL) * maxPupilX * intensityL;
         const targetPupilLY = (dyL / distL) * maxPupilY * intensityL;
@@ -192,131 +267,121 @@ export function CartoonEyes({
         const targetPupilRX = (dxR / distR) * maxPupilX * intensityR;
         const targetPupilRY = (dyR / distR) * maxPupilY * intensityR;
 
-        // Agile pupil smoothing (faster than eye pair, snappy & responsive)
         const pupilFactor = 1 - Math.exp(-26 * dt);
-        currentPupilL.x += (targetPupilLX - currentPupilL.x) * pupilFactor;
-        currentPupilL.y += (targetPupilLY - currentPupilL.y) * pupilFactor;
-        currentPupilR.x += (targetPupilRX - currentPupilR.x) * pupilFactor;
-        currentPupilR.y += (targetPupilRY - currentPupilR.y) * pupilFactor;
+        pupilL.x += (targetPupilLX - pupilL.x) * pupilFactor;
+        pupilL.y += (targetPupilLY - pupilL.y) * pupilFactor;
+        pupilR.x += (targetPupilRX - pupilR.x) * pupilFactor;
+        pupilR.y += (targetPupilRY - pupilR.y) * pupilFactor;
 
-        // Apply hardware GPU transforms directly via translate3d
-        if (containerRef.current) {
-          containerRef.current.style.transform = `translate3d(${currentPos.x.toFixed(2)}px, ${currentPos.y.toFixed(2)}px, 0)`;
-          containerRef.current.style.opacity = currentOpacity.toFixed(3);
-          containerRef.current.style.visibility = currentOpacity <= 0.005 ? 'hidden' : 'visible';
-        }
+        container.style.transform = `translate3d(${position.x.toFixed(2)}px, ${position.y.toFixed(2)}px, 0)`;
+        container.style.opacity = opacity.toFixed(3);
+        container.style.visibility = opacity <= 0.005 ? 'hidden' : 'visible';
 
         if (leftPupilRef.current) {
-          leftPupilRef.current.style.transform = `translate3d(${currentPupilL.x.toFixed(2)}px, ${currentPupilL.y.toFixed(2)}px, 0)`;
+          leftPupilRef.current.style.transform = `translate3d(${pupilL.x.toFixed(2)}px, ${pupilL.y.toFixed(2)}px, 0)`;
         }
         if (rightPupilRef.current) {
-          rightPupilRef.current.style.transform = `translate3d(${currentPupilR.x.toFixed(2)}px, ${currentPupilR.y.toFixed(2)}px, 0)`;
+          rightPupilRef.current.style.transform = `translate3d(${pupilR.x.toFixed(2)}px, ${pupilR.y.toFixed(2)}px, 0)`;
         }
 
-        // Sleep check: pause rAF loop when idle & hidden to save 100% idle CPU
+        // Sleep when invisible, settled and untargeted so an idle page does no work.
         const isResting =
-          !isHoveringHero &&
-          currentOpacity <= 0.005 &&
-          Math.hypot(velocity.x, velocity.y) < 0.2;
+          targetOpacity === 0 &&
+          opacity <= 0.005 &&
+          Math.hypot(velocity.x, velocity.y) < 0.5;
 
-        if (!isResting) {
-          animFrameId = requestAnimationFrame(animate);
+        if (isResting) {
+          opacity = 0;
+          rafId = null;
+          return;
+        }
+
+        rafId = requestAnimationFrame(animate);
+      };
+
+      const onPointerMove = (event: PointerEvent) => {
+        setPointer(event.clientX, event.clientY, event.pointerType === 'touch');
+      };
+
+      const onMouseMove = (event: MouseEvent) => {
+        setPointer(event.clientX, event.clientY, false);
+      };
+
+      const onPointerDown = (event: PointerEvent) => {
+        // Show the eyes where a finger first lands, then let them follow the drag.
+        if (event.pointerType === 'touch') {
+          setPointer(event.clientX, event.clientY, true);
+        }
+      };
+
+      const onPointerUp = (event: PointerEvent) => {
+        if (event.pointerType !== 'touch' || inputMode !== 'touch') return;
+        // Let the eyes linger briefly where the finger lifted, then fade.
+        touchDown = false;
+        touchFadeAt = performance.now() + TOUCH_FADE_MS;
+      };
+
+      const onDocumentLeave = () => {
+        pointerInside = false;
+        if (opacity > 0.005) wake();
+      };
+
+      const onVisibilityChange = () => {
+        if (document.hidden) return;
+        lastFrameTime = performance.now();
+        accumulator = 0;
+        if (pointerInside || opacity > 0.005) wake();
+      };
+
+      const supportsPointer = typeof window.PointerEvent !== 'undefined';
+
+      if (supportsPointer) {
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        window.addEventListener('pointerdown', onPointerDown, { passive: true });
+        window.addEventListener('pointerup', onPointerUp, { passive: true });
+        window.addEventListener('pointercancel', onPointerUp, { passive: true });
+      } else {
+        window.addEventListener('mousemove', onMouseMove, { passive: true });
+      }
+      document.addEventListener('mouseleave', onDocumentLeave, { passive: true });
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      dispose = () => {
+        if (supportsPointer) {
+          window.removeEventListener('pointermove', onPointerMove);
+          window.removeEventListener('pointerdown', onPointerDown);
+          window.removeEventListener('pointerup', onPointerUp);
+          window.removeEventListener('pointercancel', onPointerUp);
         } else {
-          animFrameId = null;
+          window.removeEventListener('mousemove', onMouseMove);
         }
-      };
-
-      const handlePointerMove = (e: PointerEvent | MouseEvent) => {
-        // Ignore touch-based pointer events (e.g. taps on touchscreens) without locking out mouse
-        if ('pointerType' in e && e.pointerType === 'touch') return;
-
-        mousePos.x = e.clientX;
-        mousePos.y = e.clientY;
-
-        const heroEl = getHeroElement();
-        if (heroEl) {
-          const rect = heroEl.getBoundingClientRect();
-          // Check if cursor is over the hero section
-          const inHero =
-            e.clientX >= rect.left &&
-            e.clientX <= rect.right &&
-            e.clientY >= rect.top &&
-            e.clientY <= rect.bottom;
-
-          if (inHero) {
-            isHoveringHero = true;
-            targetOpacity = 1;
-            if (containerRef.current) {
-              containerRef.current.style.visibility = 'visible';
-            }
-            startAnimationLoop();
-          } else {
-            isHoveringHero = false;
-            targetOpacity = 0;
-            if (animFrameId !== null) {
-              startAnimationLoop();
-            }
-          }
+        document.removeEventListener('mouseleave', onDocumentLeave);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
         }
-      };
-
-      const handlePointerLeave = () => {
-        isHoveringHero = false;
-        targetOpacity = 0;
-        startAnimationLoop();
-      };
-
-      const handleScroll = () => {
-        const heroEl = getHeroElement();
-        if (heroEl) {
-          const rect = heroEl.getBoundingClientRect();
-          if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-            // Hero section is completely scrolled out of view
-            isHoveringHero = false;
-            targetOpacity = 0;
-            startAnimationLoop();
-          }
-        }
-      };
-
-      window.addEventListener('pointermove', handlePointerMove, { passive: true });
-      window.addEventListener('mousemove', handlePointerMove, { passive: true });
-      document.addEventListener('mouseleave', handlePointerLeave, { passive: true });
-      window.addEventListener('scroll', handleScroll, { passive: true });
-
-      return () => {
-        window.removeEventListener('pointermove', handlePointerMove);
-        window.removeEventListener('mousemove', handlePointerMove);
-        document.removeEventListener('mouseleave', handlePointerLeave);
-        window.removeEventListener('scroll', handleScroll);
-        mqMotion.removeEventListener('change', onMotionChange);
-        if (blinkTimer) clearTimeout(blinkTimer);
-        if (blinkResetTimer) clearTimeout(blinkResetTimer);
-        if (animFrameId !== null) cancelAnimationFrame(animFrameId);
       };
     }
 
-    // ==========================================
-    // Static / Contained Mode Implementation
-    // ==========================================
+    // ===============================================================
+    // Static / contained mode (pupils only)
+    // ===============================================================
     if (mode === 'static') {
-      const handleStaticMouseMove = (e: MouseEvent) => {
-        if (prefersReducedMotion || !containerRef.current) return;
+      const lookAt = (clientX: number, clientY: number) => {
+        if (!containerRef.current) return;
 
         const rect = containerRef.current.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
 
-        const dx = e.clientX - centerX;
-        const dy = e.clientY - centerY;
+        const dx = clientX - centerX;
+        const dy = clientY - centerY;
         const dist = Math.hypot(dx, dy) || 1;
-
-        const maxPupilX = 4.8;
-        const maxPupilY = 7.5;
         const intensity = Math.min(dist / 140, 1);
 
-        const px = (dx / dist) * maxPupilX * intensity;
-        const py = (dy / dist) * maxPupilY * intensity;
+        const px = (dx / dist) * 4.8 * intensity;
+        const py = (dy / dist) * 7.5 * intensity;
 
         if (leftPupilRef.current) {
           leftPupilRef.current.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
@@ -326,15 +391,39 @@ export function CartoonEyes({
         }
       };
 
-      window.addEventListener('mousemove', handleStaticMouseMove, { passive: true });
+      const onStaticPointerMove = (event: PointerEvent) => {
+        lookAt(event.clientX, event.clientY);
+      };
 
-      return () => {
-        window.removeEventListener('mousemove', handleStaticMouseMove);
-        mqMotion.removeEventListener('change', onMotionChange);
-        if (blinkTimer) clearTimeout(blinkTimer);
-        if (blinkResetTimer) clearTimeout(blinkResetTimer);
+      const onStaticMouseMove = (event: MouseEvent) => {
+        lookAt(event.clientX, event.clientY);
+      };
+
+      const supportsPointer = typeof window.PointerEvent !== 'undefined';
+
+      if (supportsPointer) {
+        window.addEventListener('pointermove', onStaticPointerMove, { passive: true });
+      } else {
+        window.addEventListener('mousemove', onStaticMouseMove, { passive: true });
+      }
+
+      dispose = () => {
+        if (supportsPointer) {
+          window.removeEventListener('pointermove', onStaticPointerMove);
+        } else {
+          window.removeEventListener('mousemove', onStaticMouseMove);
+        }
       };
     }
+
+    return () => {
+      dispose();
+      mqMotion.removeEventListener('change', onMotionChange);
+      if (blinkTimer) clearTimeout(blinkTimer);
+      if (blinkResetTimer) clearTimeout(blinkResetTimer);
+      if (leftEyeballEl) leftEyeballEl.style.transform = 'scaleY(1)';
+      if (rightEyeballEl) rightEyeballEl.style.transform = 'scaleY(1)';
+    };
   }, [mode, heroId]);
 
   const isCursorMode = mode === 'cursor';
@@ -406,3 +495,4 @@ export function CartoonEyes({
     </div>
   );
 }
+
