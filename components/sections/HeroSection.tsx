@@ -1,15 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { DraggableSticker } from '@/components/interactions/DraggableSticker';
 import { CartoonEyes } from '@/components/interactions/CartoonEyes';
 import { AvailabilityCard } from '@/components/ui/AvailabilityCard';
 import { ProjectDeck } from '@/components/interactions/ProjectDeck';
-import { projects } from '@/data/projects';
+import { CaseStudyModal } from '@/components/ui/CaseStudyModal';
+import { projects, Project } from '@/data/projects';
 import { Bot, Code2, ShieldCheck } from 'lucide-react';
 
 export function HeroSection() {
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+
   return (
     <section
       id="hero"
@@ -91,9 +94,22 @@ export function HeroSection() {
       </div>
 
       {/* Floating project card stack in the lower right corner */}
-      <div className="absolute bottom-24 right-4 sm:bottom-10 sm:right-10 md:bottom-12 md:right-12 z-30">
-        <ProjectDeck projects={projects.slice(0, 3)} />
+      <div className="absolute bottom-28 right-4 sm:bottom-28 sm:right-8 md:bottom-28 md:right-12 lg:right-16 z-30">
+        <ProjectDeck
+          projects={projects.slice(0, 3)}
+          onSelectProject={(project) => setActiveProject(project)}
+          activeSlug={activeProject?.slug}
+        />
       </div>
+
+      {/* Case Study Modal Window */}
+      {activeProject && (
+        <CaseStudyModal
+          project={activeProject}
+          onClose={() => setActiveProject(null)}
+          onSelectProject={(project) => setActiveProject(project)}
+        />
+      )}
 
       {/* Bottom Area: Bottom-left quote */}
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 md:px-8 w-full pb-28 sm:pb-24 md:pb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6 pointer-events-none">
