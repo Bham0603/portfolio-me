@@ -255,9 +255,16 @@
 .project-deck-card {
   transform: translate3d(var(--deck-peek-x, 0px), var(--deck-peek-y, 0px), 0)
     scale(var(--deck-peek-scale, 1));
-  transform-origin: bottom center;
-  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 300ms ease,
+              border-color 300ms ease,
+              background-color 300ms ease;
   will-change: transform;
+}
+
+.project-deck-up .project-deck-card {
+  transform-origin: top center;
 }
 
 .project-deck-down .project-deck-card {
@@ -265,7 +272,8 @@
 }
 
 .project-deck:hover .project-deck-card,
-.project-deck:focus-within .project-deck-card {
+.project-deck:focus-within .project-deck-card,
+.project-deck.is-expanded .project-deck-card {
   transform: translate3d(0, var(--deck-open-y, 0px), 0) scale(1);
 }
 
@@ -274,12 +282,13 @@
 }
 
 .project-deck:hover .project-deck-card .project-deck-content,
-.project-deck:focus-within .project-deck-card .project-deck-content {
+.project-deck:focus-within .project-deck-card .project-deck-content,
+.project-deck.is-expanded .project-deck-card .project-deck-content {
   opacity: 1;
 }
 
 .project-deck-content {
-  transition: opacity 240ms ease-out;
+  transition: opacity 220ms ease-out;
 }
 
 /* Invisible bridge across the gaps between the fanned-out cards so the pointer
@@ -289,21 +298,22 @@
 .project-deck::after {
   content: '';
   position: absolute;
-  top: calc(-1 * var(--deck-open-span, 200px));
-  right: -18px;
-  bottom: 0;
-  left: -18px;
+  top: calc(-1 * var(--deck-open-span, 210px));
+  right: -24px;
+  bottom: -16px;
+  left: -24px;
   z-index: 0;
   pointer-events: none;
 }
 
 .project-deck-down::after {
-  top: 0;
+  top: -16px;
   bottom: calc(-1 * var(--deck-open-height, 0px));
 }
 
 .project-deck:hover::after,
-.project-deck:focus-within::after {
+.project-deck:focus-within::after,
+.project-deck.is-expanded::after {
   pointer-events: auto;
 }
 
