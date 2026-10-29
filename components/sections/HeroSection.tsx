@@ -5,8 +5,9 @@ import Image from 'next/image';
 import { DraggableSticker } from '@/components/interactions/DraggableSticker';
 import { CartoonEyes } from '@/components/interactions/CartoonEyes';
 import { AvailabilityCard } from '@/components/ui/AvailabilityCard';
-import { Bot, Code2, ShieldCheck, ArrowRight } from 'lucide-react';
-import Link from 'next/link';
+import { ProjectDeck } from '@/components/interactions/ProjectDeck';
+import { projects } from '@/data/projects';
+import { Bot, Code2, ShieldCheck } from 'lucide-react';
 
 export function HeroSection() {
   return (
@@ -34,6 +35,11 @@ export function HeroSection() {
       {/* Floating availability card on the left of the hero */}
       <div className="absolute top-20 left-4 z-30 md:top-24 md:left-8">
         <AvailabilityCard />
+      </div>
+
+      {/* Floating featured-projects deck on the right of the hero, below the availability card */}
+      <div className="absolute top-[188px] right-4 z-20 md:top-[184px] md:right-8">
+        <ProjectDeck projects={projects.slice(0, 3)} />
       </div>
 
       {/* Spacer for Navbar */}
@@ -89,7 +95,7 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Bottom Area: Bottom-left quote & Bottom-right preview card */}
+      {/* Bottom Area: Bottom-left quote */}
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 md:px-8 w-full pb-28 sm:pb-24 md:pb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
         {/* Bottom Left Quote */}
         <div className="max-w-xs text-white/95 select-none drop-shadow-sm">
@@ -103,35 +109,6 @@ export function HeroSection() {
             </span>
           </p>
         </div>
-
-        {/* Bottom Right Project Preview Card (Frosted Glass Stacked Card) */}
-        <Link
-          href="/projects/aegis"
-          className="group glass-panel p-2.5 sm:p-3 rounded-2xl flex items-center gap-3.5 max-w-xs shadow-xl hover:scale-105 active:scale-95 transition-all text-left border border-white/40"
-        >
-          <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden relative shrink-0 border border-white/30">
-            <Image
-              src="/images/projects/aegis.jpg"
-              alt="Aegis preview"
-              fill
-              sizes="64px"
-              className="object-cover group-hover:scale-110 transition-transform duration-300"
-            />
-          </div>
-          <div className="flex-1 min-w-0 pr-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              <span>FASTAPI • MCP</span>
-              <span>2026</span>
-            </div>
-            <h4 className="font-display font-extrabold text-slate-900 text-sm md:text-base leading-tight truncate">
-              AEGIS SECURITY
-            </h4>
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 mt-0.5">
-              <span>VIEW CASE STUDY</span>
-              <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </div>
-        </Link>
       </div>
     </section>
   );
