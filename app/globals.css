@@ -247,7 +247,7 @@
 }
 
 /* Featured projects deck: three glass cards stacked on top of each other.
-   The stack fans upward on hover/focus and settles back into a stack. */
+   The stack fans upward (or downward) on hover/focus and settles back into a stack. */
 .project-deck {
   position: relative;
 }
@@ -255,9 +255,13 @@
 .project-deck-card {
   transform: translate3d(var(--deck-peek-x, 0px), var(--deck-peek-y, 0px), 0)
     scale(var(--deck-peek-scale, 1));
-  transform-origin: top center;
+  transform-origin: bottom center;
   transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.project-deck-down .project-deck-card {
+  transform-origin: top center;
 }
 
 .project-deck:hover .project-deck-card,
@@ -280,17 +284,22 @@
 
 /* Invisible bridge across the gaps between the fanned-out cards so the pointer
    can travel between them without collapsing the deck. It is only interactive
-   while the deck is hovered/focused, so the empty space above the closed stack
+   while the deck is hovered/focused, so the empty space around the closed stack
    does not trigger the expansion. */
 .project-deck::after {
   content: '';
   position: absolute;
-  top: 0;
+  top: calc(-1 * var(--deck-open-span, 200px));
   right: -18px;
-  bottom: calc(-1 * var(--deck-open-height, 0px));
+  bottom: 0;
   left: -18px;
   z-index: 0;
   pointer-events: none;
+}
+
+.project-deck-down::after {
+  top: 0;
+  bottom: calc(-1 * var(--deck-open-height, 0px));
 }
 
 .project-deck:hover::after,

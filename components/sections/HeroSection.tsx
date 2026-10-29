@@ -37,11 +37,6 @@ export function HeroSection() {
         <AvailabilityCard />
       </div>
 
-      {/* Floating featured-projects deck on the right of the hero, below the availability card */}
-      <div className="absolute top-[188px] right-4 z-20 md:top-[184px] md:right-8">
-        <ProjectDeck projects={projects.slice(0, 3)} />
-      </div>
-
       {/* Spacer for Navbar */}
       <div className="h-24 md:h-32" />
 
@@ -95,10 +90,15 @@ export function HeroSection() {
         </div>
       </div>
 
+      {/* Floating project card stack in the lower right corner */}
+      <div className="absolute bottom-24 right-4 sm:bottom-10 sm:right-10 md:bottom-12 md:right-12 z-30">
+        <ProjectDeck projects={projects.slice(0, 3)} />
+      </div>
+
       {/* Bottom Area: Bottom-left quote */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 md:px-8 w-full pb-28 sm:pb-24 md:pb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 md:px-8 w-full pb-28 sm:pb-24 md:pb-16 flex flex-col md:flex-row items-start md:items-end justify-between gap-6 pointer-events-none">
         {/* Bottom Left Quote */}
-        <div className="max-w-xs text-white/95 select-none drop-shadow-sm">
+        <div className="max-w-xs text-white/95 select-none drop-shadow-sm pointer-events-auto">
           <p className="font-display font-bold text-base md:text-lg leading-snug">
             — Not just algorithms.
             <br />
