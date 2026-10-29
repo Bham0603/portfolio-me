@@ -51,9 +51,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${plusJakarta.variable} ${inter.variable} scroll-smooth`}>
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-      </head>
       <body className="min-h-screen bg-[#F6F4EB] text-slate-900 font-sans antialiased selection:bg-[#cbf74e] selection:text-black overflow-x-hidden">
         <CustomCursor />
         {children}

@@ -47,10 +47,10 @@ const dockItems: DockItem[] = [
 // cross-faded, which reads as jitter. Here each icon's scale is a smooth
 // function of the pointer's distance from its centre, driven by one rAF loop,
 // so there are no discrete hover states and no transition restarts.
-const MAX_GROWTH = 0.21; // 48px icon -> ~58px at the very centre
+const MAX_GROWTH = 0.21; // 52px icon -> ~63px at the very centre
 const MAX_LIFT = 3.2; // px the hovered icon rises, keeps it inside the glass panel
-const INFLUENCE_RADIUS = 110; // px of pointer travel that affects one icon
-const HOVER_RADIUS = 31; // ~half icon + half gap; where the tooltip shows
+const INFLUENCE_RADIUS = 116; // px of pointer travel that affects one icon
+const HOVER_RADIUS = 34; // ~half icon + half gap; where the tooltip shows
 const SMOOTHING = 26; // 1/s; higher = snappier, lower = floatier
 const SETTLE_EPSILON = 0.0005;
 
@@ -225,7 +225,11 @@ export function FloatingDock() {
       <nav
         ref={navRef}
         aria-label="Floating Quick Navigation"
-        className="glass-dock flex items-center gap-2.5 md:gap-3.5 px-3 py-2 md:px-4 md:py-2.5 rounded-2xl md:rounded-3xl shadow-2xl"
+        className="glass-dock flex items-center gap-3 md:gap-4 px-3.5 py-2.5 md:px-5 md:py-3 rounded-2xl md:rounded-[28px]"
+        style={{
+          backdropFilter: 'blur(26px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(26px) saturate(150%)',
+        }}
       >
         {dockItems.map((item, index) => {
           const isHovered = hoveredIndex === index;
@@ -252,21 +256,21 @@ export function FloatingDock() {
                 }}
                 href={item.href}
                 onClick={(e) => handleScrollTo(e, item.href)}
-                className="relative block rounded-xl md:rounded-2xl overflow-hidden focus:outline-hidden focus:ring-2 focus:ring-[#84cc16] will-change-transform"
+                className="relative block rounded-xl md:rounded-[18px] overflow-hidden focus:outline-hidden focus:ring-2 focus:ring-[#84cc16] will-change-transform"
                 aria-label={`Jump to ${item.name}`}
               >
-                <div className="w-10 h-10 md:w-12 md:h-12 relative rounded-xl md:rounded-2xl overflow-hidden shadow-xs border border-white/50 bg-white/30">
+                <div className="w-11 h-11 md:w-[52px] md:h-[52px] relative rounded-xl md:rounded-[18px] overflow-hidden shadow-xs border border-white/60 bg-white/60">
                   <Image
                     src={item.iconSrc}
                     alt={item.name}
-                    width={48}
-                    height={48}
+                    width={52}
+                    height={52}
                     className="w-full h-full object-cover"
                     priority
                   />
                   {/* Notification badge if present */}
                   {item.badge && (
-                    <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 bg-red-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center border-1.5 border-white shadow-xs">
+                    <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 bg-red-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center border-1.5 border-white shadow-xs">
                       {item.badge}
                     </span>
                   )}
@@ -279,4 +283,5 @@ export function FloatingDock() {
     </div>
   );
 }
+
 
