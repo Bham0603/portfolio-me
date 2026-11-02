@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
 import './globals.css';
 import { FloatingDock } from '@/components/layout/FloatingDock';
 import { CustomCursor } from '@/components/interactions/CustomCursor';
+import { Analytics } from '@vercel/analytics/next';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -55,6 +56,7 @@ export default function RootLayout({
         <CustomCursor />
         {children}
         <FloatingDock />
+        <Analytics />
       </body>
     </html>
   );
