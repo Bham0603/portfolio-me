@@ -8,6 +8,7 @@ export interface Project {
   githubUrl: string;
   demoUrl?: string;
   coverImage: string;
+  videoUrl?: string;
   rotation: number;
   pinColor: string;
   overview: string;
@@ -33,7 +34,9 @@ export const projects: Project[] = [
     year: '2026',
     tags: ['FastAPI', 'Python SDK', 'Next.js', 'MCP Protocol', 'Zero-Trust', 'Docker'],
     githubUrl: 'https://github.com/Bham0603/Aegis',
-    coverImage: '/images/projects/aegis.jpg',
+    demoUrl: 'https://www.aegisys.me/',
+    coverImage: '/images/projects/aegis.png',
+    videoUrl: '/videos/projects/aegis.mp4',
     rotation: -3.5,
     pinColor: '#3b82f6',
     overview:
@@ -83,7 +86,9 @@ export const projects: Project[] = [
     year: '2026',
     tags: ['Manifest V3', 'WebAssembly', 'Stockfish 18', 'Vanilla JS', 'Shadow DOM'],
     githubUrl: 'https://github.com/Bham0603/chessio',
-    coverImage: '/images/projects/chessio.jpg',
+    demoUrl: 'https://chessioweb.vercel.app/',
+    coverImage: '/images/projects/chessio.png',
+    videoUrl: '/videos/projects/chessio.mp4',
     rotation: 1.8,
     pinColor: '#ef4444',
     overview:
@@ -133,7 +138,9 @@ export const projects: Project[] = [
     year: '2026',
     tags: ['Python', 'Agent-Based Modeling', 'Next.js', 'FastAPI', 'Urban Dynamics'],
     githubUrl: 'https://github.com/Bham0603/urban-policy-simulation',
-    coverImage: '/images/projects/urban-sim.jpg',
+    demoUrl: 'https://urban-policy-simulation.vercel.app/',
+    coverImage: '/images/projects/urban-sim.png',
+    videoUrl: '/videos/projects/urban-sim.mp4',
     rotation: 3.2,
     pinColor: '#eab308',
     overview:
